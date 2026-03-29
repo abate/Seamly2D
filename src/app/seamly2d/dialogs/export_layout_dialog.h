@@ -33,6 +33,7 @@
 #define EXPORT_LAYOUT_DIALOG_H
 
 #include <QDialog>
+#include <QMap>
 #include <QMarginsF>
 
 #include "../vgeometry/vgeometrydef.h"
@@ -81,6 +82,8 @@ public:
     QStringList           selectedSizes() const;
     bool                  isBatchSizeExport() const;
 
+    void                  setSizeLabels(const QMap<int, QString> &labels);
+
 protected:
     virtual void          showEvent(QShowEvent *event) override;
     void                  initTemplates(QComboBox *templates);
@@ -99,6 +102,7 @@ private:
     bool                  m_isInitialized;
     Draw                  m_mode;
     QPushButton          *m_SaveButton;
+    QMap<int, QString>    m_sizeLabels;
 
     void                  removeFormatFromList(LayoutExportFormat format);
 

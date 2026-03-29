@@ -38,6 +38,7 @@
 #include "../ifc/exception/vexception.h"
 #include "../vwidgets/export_format_combobox.h"
 #include "../vwidgets/page_format_combobox.h"
+#include "../vformat/measurements.h"
 
 #include <QDir>
 #include <QFileDialog>
@@ -613,10 +614,11 @@ void ExportLayoutDialog::showExportFiles()
         {
             for (const QString &size : checkedSizes)
             {
+                const QString sizeLabel = MeasurementDoc::sizeDisplayLabel(size.toInt(), m_sizeLabels);
                 const QString name = QString("%1_%2%3")
-                .arg(fileName())                     //1
-                .arg(size)                           //2
-                .arg(exportFormatSuffix(format()));  //3
+                .arg(fileName())                          //1
+                .arg(sizeLabel)                           //2
+                .arg(exportFormatSuffix(format()));       //3
 
                 QListWidgetItem *item = new QListWidgetItem(name);
                 SCASSERT(item != nullptr)
@@ -640,13 +642,14 @@ void ExportLayoutDialog::showExportFiles()
         {
             for (const QString &size : checkedSizes)
             {
+                const QString sizeLabel = MeasurementDoc::sizeDisplayLabel(size.toInt(), m_sizeLabels);
                 for (int i=0; i < m_count; ++i)
                 {
                     const QString name = QString("%1_%2_0%3%4")
-                    .arg(fileName())                     //1
-                    .arg(size)                           //2
-                    .arg(QString::number(i+1))           //3
-                    .arg(exportFormatSuffix(format()));  //4
+                    .arg(fileName())                          //1
+                    .arg(sizeLabel)                           //2
+                    .arg(QString::number(i+1))                //3
+                    .arg(exportFormatSuffix(format()));       //4
 
                     QListWidgetItem *item = new QListWidgetItem(name);
                     SCASSERT(item != nullptr)
@@ -968,6 +971,13 @@ void ExportLayoutDialog::selectAllSizes()
         ui->sizeList_ListWidget->item(i)->setCheckState(Qt::Checked);
     }
     ui->sizeList_ListWidget->blockSignals(false);
+    showExportFiles();
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void ExportLayoutDialog::setSizeLabels(const QMap<int, QString> &labels)
+{
+    m_sizeLabels = labels;
     showExportFiles();
 }
 

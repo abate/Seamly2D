@@ -40,6 +40,7 @@
 
 #include "../../vpatterndb/variables/measurement_variable.h"
 #include "../../vpatterndb/variables/grade_break.h"
+#include "../../vformat/measurements.h"
 
 //---------------------------------------------------------------------------------------------------------------------
 GradeBreaksDialog::GradeBreaksDialog(Dimension dim,
@@ -50,6 +51,7 @@ GradeBreaksDialog::GradeBreaksDialog(Dimension dim,
                                      qreal baseMeasurement,
                                      const QVector<GradeBreak> &existingBreaks,
                                      Unit unit,
+                                     const QMap<int, QString> &labels,
                                      QWidget *parent)
     : QDialog(parent)
     , m_dimension(dim)
@@ -58,6 +60,7 @@ GradeBreaksDialog::GradeBreaksDialog(Dimension dim,
     , m_defaultIncrement(defaultIncrement)
     , m_baseMeasurement(baseMeasurement)
     , m_unit(unit)
+    , m_labels(labels)
     , m_spinBoxes()
     , m_previewLabel(nullptr)
 {
@@ -139,7 +142,7 @@ void GradeBreaksDialog::setupUI(const QString &measurementName,
         const bool isBase = qFuzzyCompare(val, m_baseValue);
 
         // Size/height label
-        QString labelText = m_activeValues[row];
+        QString labelText = MeasurementDoc::sizeDisplayLabel(static_cast<int>(val), m_labels);
         if (isBase)
         {
             labelText += tr(" (base)");

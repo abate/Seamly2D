@@ -30,6 +30,7 @@
 #define GRADE_BREAKS_DIALOG_H
 
 #include <QDialog>
+#include <QMap>
 #include <QVector>
 #include <QDoubleSpinBox>
 
@@ -51,6 +52,7 @@ public:
                       qreal baseMeasurement,
                       const QVector<GradeBreak> &existingBreaks,
                       Unit unit,
+                      const QMap<int, QString> &labels = QMap<int, QString>(),
                       QWidget *parent = nullptr);
     ~GradeBreaksDialog();
 
@@ -70,6 +72,7 @@ private:
     qreal               m_defaultIncrement;
     qreal               m_baseMeasurement;
     Unit                m_unit;
+    QMap<int, QString>  m_labels;
     QVector<QDoubleSpinBox *> m_spinBoxes;
     class QLabel       *m_previewLabel;
 
