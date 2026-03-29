@@ -107,6 +107,8 @@ const QString MeasurementDoc::AttrDescription     = QStringLiteral("description"
 const QString MeasurementDoc::AttrName            = QStringLiteral("name");
 const QString MeasurementDoc::AttrFullName        = QStringLiteral("full_name");
 
+const QString MeasurementDoc::AttrMin               = QStringLiteral("min");
+const QString MeasurementDoc::AttrMax               = QStringLiteral("max");
 const QString MeasurementDoc::TagSizeBreaks        = QStringLiteral("size_breaks");
 const QString MeasurementDoc::TagHeightBreaks      = QStringLiteral("height_breaks");
 const QString MeasurementDoc::TagBreak             = QStringLiteral("break");
@@ -468,6 +470,190 @@ int MeasurementDoc::BaseHeight() const
     {
         return 0;
     }
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+int MeasurementDoc::SizeMin() const
+{
+    if (type == MeasurementsType::Multisize)
+    {
+        const QDomNodeList nodeList = this->elementsByTagName(TagSize);
+        if (!nodeList.isEmpty())
+        {
+            const QDomElement elem = nodeList.at(0).toElement();
+            if (elem.hasAttribute(AttrMin))
+            {
+                return elem.attribute(AttrMin).toInt();
+            }
+        }
+        return static_cast<int>(GSizes::S22);
+    }
+    return 0;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+int MeasurementDoc::SizeMax() const
+{
+    if (type == MeasurementsType::Multisize)
+    {
+        const QDomNodeList nodeList = this->elementsByTagName(TagSize);
+        if (!nodeList.isEmpty())
+        {
+            const QDomElement elem = nodeList.at(0).toElement();
+            if (elem.hasAttribute(AttrMax))
+            {
+                return elem.attribute(AttrMax).toInt();
+            }
+        }
+        return static_cast<int>(GSizes::S72);
+    }
+    return 0;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MeasurementDoc::SetSizeRange(int min, int max)
+{
+    if (isReadOnly())
+    {
+        return;
+    }
+
+    const QDomNodeList nodeList = this->elementsByTagName(TagSize);
+    if (nodeList.isEmpty())
+    {
+        return;
+    }
+
+    QDomElement elem = nodeList.at(0).toElement();
+    if (elem.isNull())
+    {
+        return;
+    }
+
+    const int base = BaseSize();
+    if (min > base || max < base)
+    {
+        return;
+    }
+
+    SetAttribute(elem, AttrMin, min);
+    SetAttribute(elem, AttrMax, max);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+int MeasurementDoc::HeightMin() const
+{
+    if (type == MeasurementsType::Multisize)
+    {
+        const QDomNodeList nodeList = this->elementsByTagName(TagHeight);
+        if (!nodeList.isEmpty())
+        {
+            const QDomElement elem = nodeList.at(0).toElement();
+            if (elem.hasAttribute(AttrMin))
+            {
+                return elem.attribute(AttrMin).toInt();
+            }
+        }
+        return static_cast<int>(GHeights::H50);
+    }
+    return 0;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+int MeasurementDoc::HeightMax() const
+{
+    if (type == MeasurementsType::Multisize)
+    {
+        const QDomNodeList nodeList = this->elementsByTagName(TagHeight);
+        if (!nodeList.isEmpty())
+        {
+            const QDomElement elem = nodeList.at(0).toElement();
+            if (elem.hasAttribute(AttrMax))
+            {
+                return elem.attribute(AttrMax).toInt();
+            }
+        }
+        return static_cast<int>(GHeights::H200);
+    }
+    return 0;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MeasurementDoc::SetHeightRange(int min, int max)
+{
+    if (isReadOnly())
+    {
+        return;
+    }
+
+    const QDomNodeList nodeList = this->elementsByTagName(TagHeight);
+    if (nodeList.isEmpty())
+    {
+        return;
+    }
+
+    QDomElement elem = nodeList.at(0).toElement();
+    if (elem.isNull())
+    {
+        return;
+    }
+
+    const int base = BaseHeight();
+    if (min > base || max < base)
+    {
+        return;
+    }
+
+    SetAttribute(elem, AttrMin, min);
+    SetAttribute(elem, AttrMax, max);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+QStringList MeasurementDoc::ActiveSizes(Unit patternUnit) const
+{
+    const QStringList all = MeasurementVariable::WholeListSizes(patternUnit);
+    const int min = SizeMin();
+    const int max = SizeMax();
+
+    if (min == static_cast<int>(GSizes::S22) && max == static_cast<int>(GSizes::S72))
+    {
+        return all;
+    }
+
+    QStringList filtered;
+    for (const QString &s : all)
+    {
+        const int val = s.toInt();
+        if (val >= min && val <= max)
+        {
+            filtered.append(s);
+        }
+    }
+    return filtered;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+QStringList MeasurementDoc::ActiveHeights(Unit patternUnit) const
+{
+    const QStringList all = MeasurementVariable::WholeListHeights(patternUnit);
+    const int min = HeightMin();
+    const int max = HeightMax();
+
+    if (min == static_cast<int>(GHeights::H50) && max == static_cast<int>(GHeights::H200))
+    {
+        return all;
+    }
+
+    QStringList filtered;
+    for (const QString &s : all)
+    {
+        const int val = s.toInt();
+        if (val >= min && val <= max)
+        {
+            filtered.append(s);
+        }
+    }
+    return filtered;
 }
 
 //---------------------------------------------------------------------------------------------------------------------

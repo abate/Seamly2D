@@ -99,6 +99,17 @@ public:
     int              BaseSize() const;
     int              BaseHeight() const;
 
+    int              SizeMin() const;
+    int              SizeMax() const;
+    void             SetSizeRange(int min, int max);
+
+    int              HeightMin() const;
+    int              HeightMax() const;
+    void             SetHeightRange(int min, int max);
+
+    QStringList      ActiveSizes(Unit patternUnit) const;
+    QStringList      ActiveHeights(Unit patternUnit) const;
+
     QString          Notes() const;
     void             SetNotes(const QString &text);
 
@@ -166,6 +177,8 @@ public:
     static const QString TagSizeBreaks;
     static const QString TagHeightBreaks;
     static const QString TagBreak;
+    static const QString AttrMin;
+    static const QString AttrMax;
     static const QString AttrThreshold;
     static const QString AttrIncrement;
 
