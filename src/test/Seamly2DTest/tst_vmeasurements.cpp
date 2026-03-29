@@ -465,3 +465,75 @@ void TST_Measurements::MultisizeFileWithRangeValidatesSchema()
         QFAIL(error.ErrorMessage().toUtf8().constData());
     }
 }
+
+//---------------------------------------------------------------------------------------------------------------------
+/**
+ * @brief testSizeLabelsRoundTrip verifies that size labels set on a multisize file survive
+ * a save/reload cycle intact.
+ */
+void TST_Measurements::testSizeLabelsRoundTrip()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    m->setSize(VContainer::rsize());
+    m->setHeight(VContainer::rheight());
+
+    QMap<int, QString> labels;
+    labels.insert(36, QStringLiteral("XS"));
+    labels.insert(44, QStringLiteral("S"));
+    labels.insert(50, QStringLiteral("M"));
+    labels.insert(56, QStringLiteral("L"));
+    m->SetSizeLabels(labels);
+
+    QTemporaryFile file;
+    QString fileName;
+    if (file.open())
+    {
+        fileName = file.fileName();
+        file.close();
+        file.remove();
+        QString error;
+        QVERIFY2(m->SaveDocument(fileName, error), error.toUtf8().constData());
+    }
+    else
+    {
+        QFAIL("Can't open temporary file.");
+    }
+
+    QSharedPointer<VContainer> data2 = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    QSharedPointer<MeasurementDoc> m2 =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(data2.data()));
+    m2->setXMLContent(fileName);
+
+    const QMap<int, QString> reloaded = m2->SizeLabels();
+    QCOMPARE(reloaded.size(), labels.size());
+    QCOMPARE(reloaded.value(36), QStringLiteral("XS"));
+    QCOMPARE(reloaded.value(44), QStringLiteral("S"));
+    QCOMPARE(reloaded.value(50), QStringLiteral("M"));
+    QCOMPARE(reloaded.value(56), QStringLiteral("L"));
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+/**
+ * @brief testSizeDisplayLabelFallback verifies that sizeDisplayLabel returns the numeric
+ * string when no label is present for the given value.
+ */
+void TST_Measurements::testSizeDisplayLabelFallback()
+{
+    QMap<int, QString> labels;
+    labels.insert(44, QStringLiteral("S"));
+    labels.insert(50, QStringLiteral("M"));
+
+    // Known label
+    QCOMPARE(MeasurementDoc::sizeDisplayLabel(50, labels), QStringLiteral("M"));
+
+    // Unknown value — should fall back to number string
+    QCOMPARE(MeasurementDoc::sizeDisplayLabel(56, labels), QStringLiteral("56"));
+
+    // Empty map — always falls back
+    QCOMPARE(MeasurementDoc::sizeDisplayLabel(36, QMap<int, QString>()), QStringLiteral("36"));
+}

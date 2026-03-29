@@ -77,6 +77,9 @@ private slots:
     void ActiveHeightsFiltered();
     void SizeRangeRoundTripThroughFile();
     void MultisizeFileWithRangeValidatesSchema();
+
+    void testSizeLabelsRoundTrip();
+    void testSizeDisplayLabelFallback();
 };
 
 #endif // TST_VMEASUREMENTS_H
