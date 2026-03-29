@@ -57,9 +57,11 @@
 #define MEASUREMENT_VARIABLE_P_H
 
 #include <QSharedData>
+#include <QVector>
 
 #include "../vcontainer.h"
 #include "../vmisc/diagnostic.h"
+#include "grade_break.h"
 
 QT_WARNING_PUSH
 QT_WARNING_DISABLE_GCC("-Weffc++")
@@ -84,7 +86,9 @@ public:
           ksize(ksize),
           kheight(kheight),
           baseSize(baseSize),
-          baseHeight(baseHeight)
+          baseHeight(baseHeight),
+          sizeBreaks(),
+          heightBreaks()
     {}
 
     MeasurementVariableData(VContainer *data, quint32 index, const QString &formula, bool ok, const QString &gui_text,
@@ -102,7 +106,9 @@ public:
           ksize(0),
           kheight(0),
           baseSize(0),
-          baseHeight(0)
+          baseHeight(0),
+          sizeBreaks(),
+          heightBreaks()
     {}
 
     MeasurementVariableData(const MeasurementVariableData &m)
@@ -120,7 +126,9 @@ public:
           ksize(m.ksize),
           kheight(m.kheight),
           baseSize(m.baseSize),
-          baseHeight(m.baseHeight)
+          baseHeight(m.baseHeight),
+          sizeBreaks(m.sizeBreaks),
+          heightBreaks(m.heightBreaks)
     {}
 
     virtual    ~MeasurementVariableData();
@@ -139,12 +147,14 @@ public:
     qreal       kheight;        //! @brief kgrowth increment in heights */
     qreal       baseSize;
     qreal       baseHeight;
+    QVector<GradeBreak> sizeBreaks;   //! @brief piecewise size grade breaks */
+    QVector<GradeBreak> heightBreaks; //! @brief piecewise height grade breaks */
 
 private:
     MeasurementVariableData &operator=(const MeasurementVariableData &) Q_DECL_EQ_DELETE;
 };
 
-MeasurementVariableData::~MeasurementVariableData()
+inline MeasurementVariableData::~MeasurementVariableData()
 {}
 
 QT_WARNING_POP

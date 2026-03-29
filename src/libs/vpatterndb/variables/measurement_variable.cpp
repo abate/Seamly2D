@@ -58,6 +58,7 @@
 #include <QMap>
 #include <QMessageLogger>
 #include <QtDebug>
+#include <algorithm>
 
 #include "../ifc/ifcdef.h"
 #include "vvariable.h"
@@ -245,13 +246,37 @@ qreal MeasurementVariable::CalcValue() const
         return 0;
     }
 
-    const qreal sizeIncrement = UnitConvertor(2.0, Unit::Cm, *d->currentUnit);
-    const qreal heightIncrement = UnitConvertor(6.0, Unit::Cm, *d->currentUnit);
+    const qreal sizeStep = UnitConvertor(2.0, Unit::Cm, *d->currentUnit);
+    const qreal heightStep = UnitConvertor(6.0, Unit::Cm, *d->currentUnit);
 
-    // Formula for calculation gradation
-    const qreal k_size    = ( *d->currentSize - d->baseSize ) / sizeIncrement;
-    const qreal k_height  = ( *d->currentHeight - d->baseHeight ) / heightIncrement;
-    return d->base + k_size * d->ksize + k_height * d->kheight;
+    qreal sizeOffset = 0;
+    qreal heightOffset = 0;
+
+    if (d->sizeBreaks.isEmpty())
+    {
+        // Original linear formula for size dimension
+        const qreal k_size = (*d->currentSize - d->baseSize) / sizeStep;
+        sizeOffset = k_size * d->ksize;
+    }
+    else
+    {
+        sizeOffset = calcPiecewiseOffset(*d->currentSize, d->baseSize, sizeStep,
+                                         d->ksize, d->sizeBreaks);
+    }
+
+    if (d->heightBreaks.isEmpty())
+    {
+        // Original linear formula for height dimension
+        const qreal k_height = (*d->currentHeight - d->baseHeight) / heightStep;
+        heightOffset = k_height * d->kheight;
+    }
+    else
+    {
+        heightOffset = calcPiecewiseOffset(*d->currentHeight, d->baseHeight, heightStep,
+                                           d->kheight, d->heightBreaks);
+    }
+
+    return d->base + sizeOffset + heightOffset;
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -311,7 +336,8 @@ bool MeasurementVariable::IsFormulaOk() const
 //---------------------------------------------------------------------------------------------------------------------
 bool MeasurementVariable::isNotUsed() const
 {
-    return qFuzzyIsNull(d->base) && qFuzzyIsNull(d->ksize) && qFuzzyIsNull(d->kheight);
+    return qFuzzyIsNull(d->base) && qFuzzyIsNull(d->ksize) && qFuzzyIsNull(d->kheight)
+           && d->sizeBreaks.isEmpty() && d->heightBreaks.isEmpty();
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -399,4 +425,89 @@ qreal MeasurementVariable::GetKheight() const
 void MeasurementVariable::SetKheight(const qreal &value)
 {
     d->kheight = value;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+QVector<GradeBreak> MeasurementVariable::GetSizeBreaks() const
+{
+    return d->sizeBreaks;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MeasurementVariable::SetSizeBreaks(const QVector<GradeBreak> &breaks)
+{
+    d->sizeBreaks = breaks;
+    std::sort(d->sizeBreaks.begin(), d->sizeBreaks.end());
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+QVector<GradeBreak> MeasurementVariable::GetHeightBreaks() const
+{
+    return d->heightBreaks;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MeasurementVariable::SetHeightBreaks(const QVector<GradeBreak> &breaks)
+{
+    d->heightBreaks = breaks;
+    std::sort(d->heightBreaks.begin(), d->heightBreaks.end());
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+bool MeasurementVariable::HasGradeBreaks() const
+{
+    return !d->sizeBreaks.isEmpty() || !d->heightBreaks.isEmpty();
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+/**
+ * @brief calcPiecewiseOffset walks from base to current in step-sized increments,
+ * looking up the applicable increment from the breaks vector at each step.
+ * @param current current size/height value
+ * @param base base size/height value
+ * @param step step size (e.g. 2.0 for sizes, 6.0 for heights) in current unit
+ * @param defaultIncrement the uniform ksize/kheight value
+ * @param breaks sorted vector of grade breaks
+ * @return total offset from base
+ */
+qreal MeasurementVariable::calcPiecewiseOffset(qreal current, qreal base, qreal step,
+                                                qreal defaultIncrement,
+                                                const QVector<GradeBreak> &breaks)
+{
+    if (qFuzzyCompare(current, base) || qFuzzyIsNull(step))
+    {
+        return 0;
+    }
+
+    const bool gradingUp = (current > base);
+    const int numSteps = qRound(qAbs(current - base) / step);
+    qreal totalOffset = 0;
+
+    for (int i = 0; i < numSteps; ++i)
+    {
+        // The size/height at the start of this step
+        const qreal pos = gradingUp ? (base + i * step) : (base - i * step);
+
+        // Find the applicable increment for this position
+        qreal increment = defaultIncrement;
+        for (int b = breaks.size() - 1; b >= 0; --b)
+        {
+            if (pos >= breaks[b].threshold - 0.001) // small epsilon for floating point
+            {
+                increment = breaks[b].increment;
+                break;
+            }
+        }
+
+        if (gradingUp)
+        {
+            totalOffset += increment;
+        }
+        else
+        {
+            totalOffset -= increment;
+        }
+    }
+
+    return totalOffset;
 }

@@ -62,11 +62,14 @@
 #include <QString>
 #include <QStringList>
 #include <QTypeInfo>
+#include <QVector>
 #include <QtGlobal>
 
 #include "../vmisc/def.h"
 #include "../ifc/ifcdef.h"
 #include "vvariable.h"
+
+#include "grade_break.h"
 
 class VContainer;
 class MeasurementVariableData;
@@ -128,6 +131,18 @@ public:
 
     qreal              GetKheight() const;
     void               SetKheight(const qreal &value);
+
+    QVector<GradeBreak> GetSizeBreaks() const;
+    void               SetSizeBreaks(const QVector<GradeBreak> &breaks);
+
+    QVector<GradeBreak> GetHeightBreaks() const;
+    void               SetHeightBreaks(const QVector<GradeBreak> &breaks);
+
+    bool               HasGradeBreaks() const;
+
+    static qreal       calcPiecewiseOffset(qreal current, qreal base, qreal step,
+                                           qreal defaultIncrement,
+                                           const QVector<GradeBreak> &breaks);
 
     static QStringList ListHeights(QMap<GHeights, bool> heights, Unit patternUnit);
     static QStringList ListSizes(QMap<GSizes, bool> sizes, Unit patternUnit);
