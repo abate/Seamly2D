@@ -4,7 +4,8 @@
  **  @date   29 Mar, 2026
  **
  **  @brief  Dialog for restricting the active size and height range in a
- **          multisize measurement file.
+ **          multisize measurement file, and for editing optional display
+ **          labels for each size/height value.
  **  @copyright
  **  This source code is part of the Seamly2D project, a pattern making
  **  program to create and model patterns of clothing.
@@ -30,8 +31,11 @@
 #define GRADATION_RANGE_DIALOG_H
 
 #include <QDialog>
+#include <QMap>
 
 class QComboBox;
+class QTableWidget;
+class QTabWidget;
 
 class GradationRangeDialog : public QDialog
 {
@@ -43,6 +47,8 @@ public:
                          int currentSizeMin, int currentSizeMax,
                          int currentHeightMin, int currentHeightMax,
                          int baseSize, int baseHeight,
+                         const QMap<int, QString> &sizeLabels = QMap<int, QString>(),
+                         const QMap<int, QString> &heightLabels = QMap<int, QString>(),
                          QWidget *parent = nullptr);
     ~GradationRangeDialog();
 
@@ -51,30 +57,46 @@ public:
     int heightMin() const;
     int heightMax() const;
 
+    QMap<int, QString> sizeLabels() const;
+    QMap<int, QString> heightLabels() const;
+
 private slots:
     void sizeFromChanged(int index);
     void sizeToChanged(int index);
     void heightFromChanged(int index);
     void heightToChanged(int index);
     void validate();
+    void clearSizeLabels();
+    void clearHeightLabels();
 
 private:
     Q_DISABLE_COPY(GradationRangeDialog)
+
+    QTabWidget  *m_tabWidget;
 
     QComboBox *m_sizeFrom;
     QComboBox *m_sizeTo;
     QComboBox *m_heightFrom;
     QComboBox *m_heightTo;
 
+    QTableWidget *m_sizeLabelsTable;
+    QTableWidget *m_heightLabelsTable;
+
     QStringList m_allSizes;
     QStringList m_allHeights;
     int         m_baseSize;
     int         m_baseHeight;
 
+    QMap<int, QString> m_sizeLabels;
+    QMap<int, QString> m_heightLabels;
+
     class QDialogButtonBox *m_buttonBox;
 
     void setupUI();
     void constrainComboBoxes();
+    void rebuildLabelsTab();
+    void populateLabelTable(QTableWidget *table, const QStringList &values,
+                            const QMap<int, QString> &labels, int rangeMin, int rangeMax);
 };
 
 #endif // GRADATION_RANGE_DIALOG_H
