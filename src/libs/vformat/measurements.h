@@ -63,9 +63,12 @@
 #include <QStringList>
 #include <QtGlobal>
 
+#include <QVector>
+
 #include "../ifc/xml/vdomdocument.h"
 #include "../vmisc/def.h"
 #include "../vpatterndb/vcontainer.h"
+#include "../vpatterndb/variables/grade_break.h"
 
 enum class GenderType : char { Male, Female, Unknown };
 
@@ -131,6 +134,9 @@ public:
     void             SetMDescription(const QString &name, const QString &text);
     void             SetMFullName(const QString &name, const QString &text);
 
+    void             SetMSizeBreaks(const QString &name, const QVector<GradeBreak> &breaks);
+    void             SetMHeightBreaks(const QString &name, const QVector<GradeBreak> &breaks);
+
     static const QString TagVST;
     static const QString TagVIT;
     static const QString TagSMMS;
@@ -156,6 +162,12 @@ public:
     static const QString AttrDescription;
     static const QString AttrName;
     static const QString AttrFullName;
+
+    static const QString TagSizeBreaks;
+    static const QString TagHeightBreaks;
+    static const QString TagBreak;
+    static const QString AttrThreshold;
+    static const QString AttrIncrement;
 
     static const QString GenderMale;
     static const QString GenderFemale;

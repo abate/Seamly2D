@@ -75,6 +75,7 @@
 #include "../qmuparser/qmuparsererror.h"
 #include "../vpatterndb/calculator.h"
 #include "../vpatterndb/variables/measurement_variable.h"
+#include "../vpatterndb/variables/grade_break.h"
 #include "../vpatterndb/vcontainer.h"
 #include "../vpatterndb/measurements_def.h"
 #include "../vpatterndb/pmsystems.h"
@@ -105,6 +106,12 @@ const QString MeasurementDoc::AttrHeightIncrease  = QStringLiteral("height_incre
 const QString MeasurementDoc::AttrDescription     = QStringLiteral("description");
 const QString MeasurementDoc::AttrName            = QStringLiteral("name");
 const QString MeasurementDoc::AttrFullName        = QStringLiteral("full_name");
+
+const QString MeasurementDoc::TagSizeBreaks        = QStringLiteral("size_breaks");
+const QString MeasurementDoc::TagHeightBreaks      = QStringLiteral("height_breaks");
+const QString MeasurementDoc::TagBreak             = QStringLiteral("break");
+const QString MeasurementDoc::AttrThreshold        = QStringLiteral("threshold");
+const QString MeasurementDoc::AttrIncrement        = QStringLiteral("increment");
 
 const QString MeasurementDoc::GenderMale          = QStringLiteral("male");
 const QString MeasurementDoc::GenderFemale        = QStringLiteral("female");
@@ -325,8 +332,40 @@ void MeasurementDoc::readMeasurements() const
             qreal ksize = GetParametrDouble(dom, AttrSizeIncrease, "0");
             qreal kheight = GetParametrDouble(dom, AttrHeightIncrease, "0");
 
+            // Read optional grade breaks
+            QVector<GradeBreak> sizeBreaks;
+            QVector<GradeBreak> heightBreaks;
+
+            const QDomElement sizeBreaksElem = dom.firstChildElement(TagSizeBreaks);
+            if (!sizeBreaksElem.isNull())
+            {
+                QDomElement brk = sizeBreaksElem.firstChildElement(TagBreak);
+                while (!brk.isNull())
+                {
+                    const qreal threshold = GetParametrDouble(brk, AttrThreshold, "0");
+                    const qreal increment = GetParametrDouble(brk, AttrIncrement, "0");
+                    sizeBreaks.append(GradeBreak(threshold, increment));
+                    brk = brk.nextSiblingElement(TagBreak);
+                }
+            }
+
+            const QDomElement heightBreaksElem = dom.firstChildElement(TagHeightBreaks);
+            if (!heightBreaksElem.isNull())
+            {
+                QDomElement brk = heightBreaksElem.firstChildElement(TagBreak);
+                while (!brk.isNull())
+                {
+                    const qreal threshold = GetParametrDouble(brk, AttrThreshold, "0");
+                    const qreal increment = GetParametrDouble(brk, AttrIncrement, "0");
+                    heightBreaks.append(GradeBreak(threshold, increment));
+                    brk = brk.nextSiblingElement(TagBreak);
+                }
+            }
+
             tempMeash = QSharedPointer<MeasurementVariable>(new MeasurementVariable(static_cast<quint32>(i), name, BaseSize(),
                                                                       BaseHeight(), base, ksize, kheight));
+            tempMeash->SetSizeBreaks(sizeBreaks);
+            tempMeash->SetHeightBreaks(heightBreaks);
             tempMeash->setSize(m_currentSize);
             tempMeash->setHeight(m_currentHeight);
             tempMeash->SetUnit(data->GetPatternUnit());
@@ -335,11 +374,30 @@ void MeasurementDoc::readMeasurements() const
             ksize = UnitConvertor(ksize, measurementUnits(), *data->GetPatternUnit());
             kheight = UnitConvertor(kheight, measurementUnits(), *data->GetPatternUnit());
 
+            // Convert grade break thresholds and increments to pattern units
+            QVector<GradeBreak> convSizeBreaks;
+            for (const GradeBreak &gb : sizeBreaks)
+            {
+                convSizeBreaks.append(GradeBreak(
+                    UnitConvertor(gb.threshold, measurementUnits(), *data->GetPatternUnit()),
+                    UnitConvertor(gb.increment, measurementUnits(), *data->GetPatternUnit())));
+            }
+
+            QVector<GradeBreak> convHeightBreaks;
+            for (const GradeBreak &gb : heightBreaks)
+            {
+                convHeightBreaks.append(GradeBreak(
+                    UnitConvertor(gb.threshold, measurementUnits(), *data->GetPatternUnit()),
+                    UnitConvertor(gb.increment, measurementUnits(), *data->GetPatternUnit())));
+            }
+
             const qreal baseSize = UnitConvertor(BaseSize(), measurementUnits(), *data->GetPatternUnit());
             const qreal baseHeight = UnitConvertor(BaseHeight(), measurementUnits(), *data->GetPatternUnit());
 
             meash = QSharedPointer<MeasurementVariable>(new MeasurementVariable(static_cast<quint32>(i), name, baseSize, baseHeight,
                                                                   base, ksize, kheight, fullName, description));
+            meash->SetSizeBreaks(convSizeBreaks);
+            meash->SetHeightBreaks(convHeightBreaks);
             meash->setSize(m_currentSize);
             meash->setHeight(m_currentHeight);
             meash->SetUnit(data->GetPatternUnit());
@@ -643,6 +701,77 @@ void MeasurementDoc::SetMFullName(const QString &name, const QString &text)
     else
     {
         qWarning() << tr("Can't find measurement '%1'").arg(name);
+    }
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MeasurementDoc::SetMSizeBreaks(const QString &name, const QVector<GradeBreak> &breaks)
+{
+    QDomElement node = FindM(name);
+    if (node.isNull())
+    {
+        qWarning() << tr("Can't find measurement '%1'").arg(name);
+        return;
+    }
+
+    // Remove existing size_breaks element if any
+    QDomElement existing = node.firstChildElement(TagSizeBreaks);
+    if (!existing.isNull())
+    {
+        node.removeChild(existing);
+    }
+
+    if (!breaks.isEmpty())
+    {
+        QDomElement sizeBreaksElem = createElement(TagSizeBreaks);
+        for (const GradeBreak &gb : breaks)
+        {
+            QDomElement brkElem = createElement(TagBreak);
+            SetAttribute(brkElem, AttrThreshold, gb.threshold);
+            SetAttribute(brkElem, AttrIncrement, gb.increment);
+            sizeBreaksElem.appendChild(brkElem);
+        }
+        node.insertBefore(sizeBreaksElem, node.firstChildElement());
+    }
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MeasurementDoc::SetMHeightBreaks(const QString &name, const QVector<GradeBreak> &breaks)
+{
+    QDomElement node = FindM(name);
+    if (node.isNull())
+    {
+        qWarning() << tr("Can't find measurement '%1'").arg(name);
+        return;
+    }
+
+    // Remove existing height_breaks element if any
+    QDomElement existing = node.firstChildElement(TagHeightBreaks);
+    if (!existing.isNull())
+    {
+        node.removeChild(existing);
+    }
+
+    if (!breaks.isEmpty())
+    {
+        QDomElement heightBreaksElem = createElement(TagHeightBreaks);
+        for (const GradeBreak &gb : breaks)
+        {
+            QDomElement brkElem = createElement(TagBreak);
+            SetAttribute(brkElem, AttrThreshold, gb.threshold);
+            SetAttribute(brkElem, AttrIncrement, gb.increment);
+            heightBreaksElem.appendChild(brkElem);
+        }
+        // Insert after size_breaks if it exists, otherwise as first child
+        QDomElement sizeBreaksElem = node.firstChildElement(TagSizeBreaks);
+        if (!sizeBreaksElem.isNull())
+        {
+            node.insertAfter(heightBreaksElem, sizeBreaksElem);
+        }
+        else
+        {
+            node.insertBefore(heightBreaksElem, node.firstChildElement());
+        }
     }
 }
 
