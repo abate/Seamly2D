@@ -66,6 +66,17 @@ private slots:
 
     void ValidPMCodesMultisizeFile();
     void ValidPMCodesIndividualFile();
+
+    void SizeRangeDefaults();
+    void SetSizeRange();
+    void SetSizeRangeRejectsInvalidRange();
+    void HeightRangeDefaults();
+    void SetHeightRange();
+    void SetHeightRangeRejectsInvalidRange();
+    void ActiveSizesFiltered();
+    void ActiveHeightsFiltered();
+    void SizeRangeRoundTripThroughFile();
+    void MultisizeFileWithRangeValidatesSchema();
 };
 
 #endif // TST_VMEASUREMENTS_H

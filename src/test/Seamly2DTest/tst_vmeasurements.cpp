@@ -59,6 +59,7 @@
 #include "../ifc/xml/individual_size_converter.h"
 #include "../vformat/measurements.h"
 #include "../vpatterndb/pmsystems.h"
+#include "../vpatterndb/variables/measurement_variable.h"
 
 #include <QtTest>
 
@@ -262,5 +263,205 @@ void TST_Measurements::ValidPMCodesIndividualFile()
             const QString message = QString("Error: %1 for code=%2").arg(error.ErrorMessage()).arg(listSystems.at(i));
             QFAIL(qUtf8Printable(message));
         }
+    }
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::SizeRangeDefaults()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    QCOMPARE(m->SizeMin(), 22);
+    QCOMPARE(m->SizeMax(), 72);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::SetSizeRange()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    m->SetSizeRange(36, 52);
+    QCOMPARE(m->SizeMin(), 36);
+    QCOMPARE(m->SizeMax(), 52);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::SetSizeRangeRejectsInvalidRange()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    // Base size is 50 — range 22-40 excludes it, should be rejected
+    m->SetSizeRange(22, 40);
+    QCOMPARE(m->SizeMin(), 22);  // unchanged
+    QCOMPARE(m->SizeMax(), 72);  // unchanged
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::HeightRangeDefaults()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    QCOMPARE(m->HeightMin(), 50);
+    QCOMPARE(m->HeightMax(), 200);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::SetHeightRange()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    m->SetHeightRange(146, 188);
+    QCOMPARE(m->HeightMin(), 146);
+    QCOMPARE(m->HeightMax(), 188);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::SetHeightRangeRejectsInvalidRange()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    // Base height is 176 — range 50-170 excludes it
+    m->SetHeightRange(50, 170);
+    QCOMPARE(m->HeightMin(), 50);   // unchanged
+    QCOMPARE(m->HeightMax(), 200);  // unchanged
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::ActiveSizesFiltered()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    m->SetSizeRange(36, 52);
+    const QStringList active = m->ActiveSizes(Unit::Cm);
+    QVERIFY(active.size() < MeasurementVariable::WholeListSizes(Unit::Cm).size());
+    QVERIFY(active.contains("36"));
+    QVERIFY(active.contains("50"));
+    QVERIFY(active.contains("52"));
+    QVERIFY(!active.contains("22"));
+    QVERIFY(!active.contains("72"));
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::ActiveHeightsFiltered()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    m->SetHeightRange(146, 188);
+    const QStringList active = m->ActiveHeights(Unit::Cm);
+    QVERIFY(active.size() < MeasurementVariable::WholeListHeights(Unit::Cm).size());
+    QVERIFY(active.contains("146"));
+    QVERIFY(active.contains("176"));
+    QVERIFY(active.contains("188"));
+    QVERIFY(!active.contains("50"));
+    QVERIFY(!active.contains("200"));
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::SizeRangeRoundTripThroughFile()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    m->setSize(VContainer::rsize());
+    m->setHeight(VContainer::rheight());
+    m->SetSizeRange(36, 52);
+    m->SetHeightRange(146, 188);
+
+    QTemporaryFile file;
+    QString fileName;
+    if (file.open())
+    {
+        fileName = file.fileName();
+        file.close();
+        file.remove();
+        QString error;
+        QVERIFY2(m->SaveDocument(fileName, error), error.toUtf8().constData());
+    }
+    else
+    {
+        QFAIL("Can't open temporary file.");
+    }
+
+    QSharedPointer<VContainer> data2 = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    QSharedPointer<MeasurementDoc> m2 =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(data2.data()));
+    m2->setXMLContent(fileName);
+    QCOMPARE(m2->SizeMin(), 36);
+    QCOMPARE(m2->SizeMax(), 52);
+    QCOMPARE(m2->HeightMin(), 146);
+    QCOMPARE(m2->HeightMax(), 188);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TST_Measurements::MultisizeFileWithRangeValidatesSchema()
+{
+    Unit mUnit = Unit::Cm;
+    QSharedPointer<VContainer> data = QSharedPointer<VContainer>(new VContainer(nullptr, &mUnit));
+    VContainer::setHeight(176);
+    VContainer::setSize(50);
+    QSharedPointer<MeasurementDoc> m =
+            QSharedPointer<MeasurementDoc>(new MeasurementDoc(mUnit, 50, 176, data.data()));
+    m->setSize(VContainer::rsize());
+    m->setHeight(VContainer::rheight());
+    m->SetSizeRange(36, 52);
+    m->SetHeightRange(146, 188);
+
+    QTemporaryFile file;
+    QString fileName;
+    if (file.open())
+    {
+        fileName = file.fileName();
+        file.close();
+        file.remove();
+        QString error;
+        QVERIFY2(m->SaveDocument(fileName, error), error.toUtf8().constData());
+    }
+    else
+    {
+        QFAIL("Can't open temporary file.");
+    }
+
+    try
+    {
+        VDomDocument::ValidateXML(MultiSizeConverter::CurrentSchema, fileName);
+    }
+    catch (VException &error)
+    {
+        QFAIL(error.ErrorMessage().toUtf8().constData());
     }
 }

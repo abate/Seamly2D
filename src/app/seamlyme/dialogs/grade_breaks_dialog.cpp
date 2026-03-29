@@ -186,15 +186,6 @@ void GradeBreaksDialog::setupUI(const QString &measurementName,
         m_spinBoxes.append(spin);
     }
 
-    // Set initial minimums to enforce non-decreasing from the start
-    for (int i = 1; i < m_spinBoxes.size(); ++i)
-    {
-        if (m_spinBoxes[i]->isEnabled())
-        {
-            m_spinBoxes[i]->setMinimum(m_spinBoxes[i - 1]->value());
-        }
-    }
-
     scrollWidget->setLayout(grid);
     scrollArea->setWidget(scrollWidget);
     mainLayout->addWidget(scrollArea, 1);
@@ -224,22 +215,7 @@ void GradeBreaksDialog::setupUI(const QString &measurementName,
 //---------------------------------------------------------------------------------------------------------------------
 void GradeBreaksDialog::incrementChanged(int row)
 {
-    const qreal val = m_spinBoxes[row]->value();
-
-    // Enforce non-decreasing: update minimums for all subsequent rows
-    for (int i = row + 1; i < m_spinBoxes.size(); ++i)
-    {
-        if (!m_spinBoxes[i]->isEnabled())
-        {
-            continue;
-        }
-        m_spinBoxes[i]->setMinimum(val);
-        if (m_spinBoxes[i]->value() < val)
-        {
-            m_spinBoxes[i]->setValue(val);
-        }
-    }
-
+    Q_UNUSED(row)
     updatePreview();
 }
 
