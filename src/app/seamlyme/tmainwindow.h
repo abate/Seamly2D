@@ -158,6 +158,8 @@ private slots:
     void                SaveMBaseValue(double value);
     void                SaveMSizeIncrease(double value);
     void                SaveMHeightIncrease(double value);
+    void                EditSizeGradeBreaks();
+    void                EditHeightGradeBreaks();
     void                SaveMDescription();
     void                SaveMFullName();
 

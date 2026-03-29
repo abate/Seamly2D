@@ -3,6 +3,7 @@
 
 SOURCES  += \
     $$PWD/application_me.cpp \
+    $$PWD/dialogs/grade_breaks_dialog.cpp \
     $$PWD/dialogs/me_shortcuts_dialog.cpp \
     $$PWD/dialogs/me_welcome_dialog.cpp \
     $$PWD/dialogs/new_measurements_dialog.cpp \
@@ -19,6 +20,7 @@ SOURCES  += \
 
 HEADERS  += \
     $$PWD/application_me.h \
+    $$PWD/dialogs/grade_breaks_dialog.h \
     $$PWD/dialogs/me_shortcuts_dialog.h \
     $$PWD/dialogs/me_welcome_dialog.h \
     $$PWD/dialogs/new_measurements_dialog.h \

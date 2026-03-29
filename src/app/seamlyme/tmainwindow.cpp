@@ -61,8 +61,11 @@
 #include "dialogs/dialogseamlymepreferences.h"
 #include "dialogs/dialogexporttocsv.h"
 #include "dialogs/me_shortcuts_dialog.h"
+#include "dialogs/grade_breaks_dialog.h"
 #include "../vpatterndb/calculator.h"
 #include "../vpatterndb/pmsystems.h"
+#include "../vpatterndb/variables/measurement_variable.h"
+#include "../vpatterndb/variables/grade_break.h"
 #include "../ifc/ifcdef.h"
 #include "../ifc/xml/individual_size_converter.h"
 #include "../ifc/xml/multi_size_converter.h"
@@ -1804,6 +1807,17 @@ void TMainWindow::ShowNewMData(bool fresh)
 				ui->doubleSpinBoxInHeights->setValue(meash->GetKheight());
 			}
 
+			// Update grade break button indicators — highlight when breaks exist
+			const bool hasSizeBreaks = !meash->GetSizeBreaks().isEmpty();
+			ui->toolButtonSizeBreaks->setStyleSheet(hasSizeBreaks
+				? QStringLiteral("QToolButton { border: 2px solid palette(highlight); }")
+				: QString());
+
+			const bool hasHeightBreaks = !meash->GetHeightBreaks().isEmpty();
+			ui->toolButtonHeightBreaks->setStyleSheet(hasHeightBreaks
+				? QStringLiteral("QToolButton { border: 2px solid palette(highlight); }")
+				: QString());
+
 			ui->labelCalculatedValue->blockSignals(false);
 			ui->doubleSpinBoxBaseValue->blockSignals(false);
 			ui->doubleSpinBoxInSizes->blockSignals(false);
@@ -2082,6 +2096,104 @@ void TMainWindow::SaveMHeightIncrease(double value)
 }
 
 //---------------------------------------------------------------------------------------------------------------------
+void TMainWindow::EditSizeGradeBreaks()
+{
+	const int row = ui->tableWidget->currentRow();
+	if (row == -1)
+	{
+		return;
+	}
+
+	const QTableWidgetItem *nameField = ui->tableWidget->item(row, 0);
+	const QString name = nameField->data(Qt::UserRole).toString();
+
+	QSharedPointer<MeasurementVariable> meash;
+	try
+	{
+		meash = data->getVariable<MeasurementVariable>(name);
+	}
+	catch(const VExceptionBadId &)
+	{
+		return;
+	}
+
+	const QStringList activeSizes = MeasurementVariable::WholeListSizes(mUnit);
+	const qreal baseSize = UnitConvertor(individualMeasurements->BaseSize(), Unit::Cm, mUnit);
+
+	GradeBreaksDialog dialog(GradeBreaksDialog::Dimension::Size,
+							 meash->GetName(),
+							 activeSizes,
+							 baseSize,
+							 meash->GetKsize(),
+							 meash->GetBase(),
+							 meash->GetSizeBreaks(),
+							 mUnit,
+							 this);
+
+	if (dialog.exec() == QDialog::Accepted)
+	{
+		const QVector<GradeBreak> breaks = dialog.gradeBreaks();
+		individualMeasurements->SetMSizeBreaks(name, breaks);
+		MeasurementsWasSaved(false);
+		RefreshData();
+		m_search->refreshList(ui->find_LineEdit->text());
+		ui->tableWidget->blockSignals(true);
+		ui->tableWidget->selectRow(row);
+		ui->tableWidget->blockSignals(false);
+		ShowNewMData(false);
+	}
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TMainWindow::EditHeightGradeBreaks()
+{
+	const int row = ui->tableWidget->currentRow();
+	if (row == -1)
+	{
+		return;
+	}
+
+	const QTableWidgetItem *nameField = ui->tableWidget->item(row, 0);
+	const QString name = nameField->data(Qt::UserRole).toString();
+
+	QSharedPointer<MeasurementVariable> meash;
+	try
+	{
+		meash = data->getVariable<MeasurementVariable>(name);
+	}
+	catch(const VExceptionBadId &)
+	{
+		return;
+	}
+
+	const QStringList activeHeights = MeasurementVariable::WholeListHeights(mUnit);
+	const qreal baseHeight = UnitConvertor(individualMeasurements->BaseHeight(), Unit::Cm, mUnit);
+
+	GradeBreaksDialog dialog(GradeBreaksDialog::Dimension::Height,
+							 meash->GetName(),
+							 activeHeights,
+							 baseHeight,
+							 meash->GetKheight(),
+							 meash->GetBase(),
+							 meash->GetHeightBreaks(),
+							 mUnit,
+							 this);
+
+	if (dialog.exec() == QDialog::Accepted)
+	{
+		const QVector<GradeBreak> breaks = dialog.gradeBreaks();
+		individualMeasurements->SetMHeightBreaks(name, breaks);
+		MeasurementsWasSaved(false);
+		RefreshData();
+		m_search->refreshList(ui->find_LineEdit->text());
+		ui->tableWidget->blockSignals(true);
+		ui->tableWidget->selectRow(row);
+		ui->tableWidget->blockSignals(false);
+		ShowNewMData(false);
+	}
+}
+
+//---------------------------------------------------------------------------------------------------------------------
 void TMainWindow::SaveMDescription()
 {
 	const int row = ui->tableWidget->currentRow();
@@ -2329,6 +2441,10 @@ void TMainWindow::InitWindow()
 		connect(ui->doubleSpinBoxInHeights,
 				static_cast<void (QDoubleSpinBox::*)(double)>(&QDoubleSpinBox::valueChanged),
 				this, &TMainWindow::SaveMHeightIncrease);
+
+		// Grade Breaks buttons — defined in .ui, just wire signals
+		connect(ui->toolButtonSizeBreaks, &QToolButton::clicked, this, &TMainWindow::EditSizeGradeBreaks);
+		connect(ui->toolButtonHeightBreaks, &QToolButton::clicked, this, &TMainWindow::EditHeightGradeBreaks);
 
 		SetDecimals();
 	}
@@ -2796,11 +2912,25 @@ void TMainWindow::RefreshTable(bool freshCall)
 			AddCell(locale().toString(meash->GetBase()), currentRow, ColumnBaseValue,
 					Qt::AlignHCenter | Qt::AlignVCenter); // base value
 
-			AddCell(locale().toString(meash->GetKsize()), currentRow, ColumnInSizes,
-					Qt::AlignHCenter | Qt::AlignVCenter); // in sizes
+			{
+				QString sizeText = locale().toString(meash->GetKsize());
+				if (!meash->GetSizeBreaks().isEmpty())
+				{
+					sizeText += QStringLiteral(" *");
+				}
+				AddCell(sizeText, currentRow, ColumnInSizes,
+						Qt::AlignHCenter | Qt::AlignVCenter); // in sizes
+			}
 
-			AddCell(locale().toString(meash->GetKheight()), currentRow, ColumnInHeights,
-					Qt::AlignHCenter | Qt::AlignVCenter); // in heights
+			{
+				QString heightText = locale().toString(meash->GetKheight());
+				if (!meash->GetHeightBreaks().isEmpty())
+				{
+					heightText += QStringLiteral(" *");
+				}
+				AddCell(heightText, currentRow, ColumnInHeights,
+						Qt::AlignHCenter | Qt::AlignVCenter); // in heights
+			}
 		}
 	}
 
@@ -2889,6 +3019,8 @@ void TMainWindow::MFields(bool enabled)
 		ui->doubleSpinBoxBaseValue->setEnabled(enabled);
 		ui->doubleSpinBoxInSizes->setEnabled(enabled);
 		ui->doubleSpinBoxInHeights->setEnabled(enabled);
+		ui->toolButtonSizeBreaks->setEnabled(enabled);
+		ui->toolButtonHeightBreaks->setEnabled(enabled);
 	}
 	else
 	{
