@@ -160,6 +160,7 @@ private slots:
     void                SaveMHeightIncrease(double value);
     void                EditSizeGradeBreaks();
     void                EditHeightGradeBreaks();
+    void                EditGradationRange();
     void                SaveMDescription();
     void                SaveMFullName();
 
@@ -220,6 +221,7 @@ private:
 
     void                SetDefaultHeight(int value);
     void                SetDefaultSize(int value);
+    void                RefreshGradationComboBoxes();
 
     void                RefreshData(bool freshCall = false);
     void                RefreshTable(bool freshCall = false);

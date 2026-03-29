@@ -1331,6 +1331,7 @@
     <addaction name="actionReadOnly"/>
     <addaction name="separator"/>
     <addaction name="actionPreferences"/>
+    <addaction name="actionGradationRange"/>
     <addaction name="separator"/>
     <addaction name="actionQuit"/>
     <addaction name="separator"/>
@@ -1734,6 +1735,17 @@
   <action name="bodyScanner2_Action">
    <property name="text">
     <string>3D Look</string>
+   </property>
+  </action>
+  <action name="actionGradationRange">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Gradation Range...</string>
+   </property>
+   <property name="menuRole">
+    <enum>QAction::NoRole</enum>
    </property>
   </action>
  </widget>

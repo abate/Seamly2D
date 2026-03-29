@@ -62,6 +62,7 @@
 #include "dialogs/dialogexporttocsv.h"
 #include "dialogs/me_shortcuts_dialog.h"
 #include "dialogs/grade_breaks_dialog.h"
+#include "dialogs/gradation_range_dialog.h"
 #include "../vpatterndb/calculator.h"
 #include "../vpatterndb/pmsystems.h"
 #include "../vpatterndb/variables/measurement_variable.h"
@@ -2117,7 +2118,7 @@ void TMainWindow::EditSizeGradeBreaks()
 		return;
 	}
 
-	const QStringList activeSizes = MeasurementVariable::WholeListSizes(mUnit);
+	const QStringList activeSizes = individualMeasurements->ActiveSizes(mUnit);
 	const qreal baseSize = UnitConvertor(individualMeasurements->BaseSize(), Unit::Cm, mUnit);
 
 	GradeBreaksDialog dialog(GradeBreaksDialog::Dimension::Size,
@@ -2166,7 +2167,7 @@ void TMainWindow::EditHeightGradeBreaks()
 		return;
 	}
 
-	const QStringList activeHeights = MeasurementVariable::WholeListHeights(mUnit);
+	const QStringList activeHeights = individualMeasurements->ActiveHeights(mUnit);
 	const qreal baseHeight = UnitConvertor(individualMeasurements->BaseHeight(), Unit::Cm, mUnit);
 
 	GradeBreaksDialog dialog(GradeBreaksDialog::Dimension::Height,
@@ -2190,6 +2191,37 @@ void TMainWindow::EditHeightGradeBreaks()
 		ui->tableWidget->selectRow(row);
 		ui->tableWidget->blockSignals(false);
 		ShowNewMData(false);
+	}
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TMainWindow::EditGradationRange()
+{
+	if (individualMeasurements == nullptr || mType != MeasurementsType::Multisize)
+	{
+		return;
+	}
+
+	const QStringList allSizes = MeasurementVariable::WholeListSizes(mUnit);
+	const QStringList allHeights = MeasurementVariable::WholeListHeights(mUnit);
+
+	const int baseSize = individualMeasurements->BaseSize();
+	const int baseHeight = individualMeasurements->BaseHeight();
+
+	GradationRangeDialog dialog(allSizes, allHeights,
+								individualMeasurements->SizeMin(),
+								individualMeasurements->SizeMax(),
+								individualMeasurements->HeightMin(),
+								individualMeasurements->HeightMax(),
+								baseSize, baseHeight,
+								this);
+
+	if (dialog.exec() == QDialog::Accepted)
+	{
+		individualMeasurements->SetSizeRange(dialog.sizeMin(), dialog.sizeMax());
+		individualMeasurements->SetHeightRange(dialog.heightMin(), dialog.heightMax());
+		MeasurementsWasSaved(false);
+		RefreshGradationComboBoxes();
 	}
 }
 
@@ -2308,6 +2340,7 @@ void TMainWindow::SetupMenu()
 			}
 		}
 	});
+	connect(ui->actionGradationRange, &QAction::triggered, this, &TMainWindow::EditGradationRange);
 	connect(ui->actionPreferences, &QAction::triggered, this, &TMainWindow::Preferences);
 
 	for (int i = 0; i < MaxRecentFiles; ++i)
@@ -2417,8 +2450,8 @@ void TMainWindow::InitWindow()
 		HackWidget(&ui->labelGender);
 		HackWidget(&ui->labelEmail);
 
-		const QStringList listHeights = MeasurementVariable::WholeListHeights(mUnit);
-		const QStringList listSizes = MeasurementVariable::WholeListSizes(mUnit);
+		const QStringList listHeights = individualMeasurements->ActiveHeights(mUnit);
+		const QStringList listSizes = individualMeasurements->ActiveSizes(mUnit);
 
 		labelGradationHeights = new QLabel(tr("Height:"));
 		gradationHeights = SetGradationList(labelGradationHeights, listHeights);
@@ -2445,6 +2478,8 @@ void TMainWindow::InitWindow()
 		// Grade Breaks buttons — defined in .ui, just wire signals
 		connect(ui->toolButtonSizeBreaks, &QToolButton::clicked, this, &TMainWindow::EditSizeGradeBreaks);
 		connect(ui->toolButtonHeightBreaks, &QToolButton::clicked, this, &TMainWindow::EditHeightGradeBreaks);
+
+		ui->actionGradationRange->setEnabled(true);
 
 		SetDecimals();
 	}
@@ -2815,6 +2850,58 @@ void TMainWindow::SetDefaultSize(int value)
 	{
 		currentSize = gradationSizes->currentText().toInt();
 	}
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void TMainWindow::RefreshGradationComboBoxes()
+{
+	if (gradationSizes == nullptr || gradationHeights == nullptr || individualMeasurements == nullptr)
+	{
+		return;
+	}
+
+	// Save current selections
+	const int savedSize = gradationSizes->currentText().toInt();
+	const int savedHeight = gradationHeights->currentText().toInt();
+
+	// Rebuild sizes
+	gradationSizes->blockSignals(true);
+	gradationSizes->clear();
+	gradationSizes->addItems(individualMeasurements->ActiveSizes(mUnit));
+
+	// Restore or clamp size selection
+	int idx = gradationSizes->findText(QString::number(savedSize));
+	if (idx != -1)
+	{
+		gradationSizes->setCurrentIndex(idx);
+	}
+	else
+	{
+		// Clamp to nearest valid value
+		gradationSizes->setCurrentIndex(gradationSizes->count() - 1);
+	}
+	currentSize = gradationSizes->currentText().toInt();
+	gradationSizes->blockSignals(false);
+
+	// Rebuild heights
+	gradationHeights->blockSignals(true);
+	gradationHeights->clear();
+	gradationHeights->addItems(individualMeasurements->ActiveHeights(mUnit));
+
+	idx = gradationHeights->findText(QString::number(savedHeight));
+	if (idx != -1)
+	{
+		gradationHeights->setCurrentIndex(idx);
+	}
+	else
+	{
+		gradationHeights->setCurrentIndex(gradationHeights->count() - 1);
+	}
+	currentHeight = gradationHeights->currentText().toInt();
+	gradationHeights->blockSignals(false);
+
+	// Trigger data refresh with new size/height
+	RefreshData();
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -3194,6 +3281,11 @@ void TMainWindow::UpdatePadlock(bool ro)
 	}
 
 	ui->actionReadOnly->setDisabled(m_isReadOnly);
+
+	if (mType == MeasurementsType::Multisize)
+	{
+		ui->actionGradationRange->setEnabled(!ro && !m_isReadOnly);
+	}
 }
 
 //---------------------------------------------------------------------------------------------------------------------
