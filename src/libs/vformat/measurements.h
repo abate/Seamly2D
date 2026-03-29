@@ -59,6 +59,7 @@
 #include <qcompilerdetection.h>
 #include <QCoreApplication>
 #include <QDomElement>
+#include <QMap>
 #include <QString>
 #include <QStringList>
 #include <QtGlobal>
@@ -148,6 +149,11 @@ public:
     void             SetMSizeBreaks(const QString &name, const QVector<GradeBreak> &breaks);
     void             SetMHeightBreaks(const QString &name, const QVector<GradeBreak> &breaks);
 
+    QMap<int, QString> SizeLabels() const;
+    void               SetSizeLabels(const QMap<int, QString> &labels);
+    QMap<int, QString> HeightLabels() const;
+    void               SetHeightLabels(const QMap<int, QString> &labels);
+
     static const QString TagVST;
     static const QString TagVIT;
     static const QString TagSMMS;
@@ -181,6 +187,11 @@ public:
     static const QString AttrMax;
     static const QString AttrThreshold;
     static const QString AttrIncrement;
+    static const QString AttrText;
+
+    static const QString TagSizeLabels;
+    static const QString TagHeightLabels;
+    static const QString TagLabel;
 
     static const QString GenderMale;
     static const QString GenderFemale;
@@ -188,6 +199,8 @@ public:
 
     static QString       GenderToStr(const GenderType &sex);
     static GenderType    StrToGender(const QString &sex);
+
+    static QString       sizeDisplayLabel(int valueInCm, const QMap<int, QString> &labels);
 
     QStringList          ListAll() const;
     QStringList          listKnown() const;

@@ -114,6 +114,11 @@ const QString MeasurementDoc::TagHeightBreaks      = QStringLiteral("height_brea
 const QString MeasurementDoc::TagBreak             = QStringLiteral("break");
 const QString MeasurementDoc::AttrThreshold        = QStringLiteral("threshold");
 const QString MeasurementDoc::AttrIncrement        = QStringLiteral("increment");
+const QString MeasurementDoc::AttrText             = QStringLiteral("text");
+
+const QString MeasurementDoc::TagSizeLabels        = QStringLiteral("size-labels");
+const QString MeasurementDoc::TagHeightLabels      = QStringLiteral("height-labels");
+const QString MeasurementDoc::TagLabel             = QStringLiteral("label");
 
 const QString MeasurementDoc::GenderMale          = QStringLiteral("male");
 const QString MeasurementDoc::GenderFemale        = QStringLiteral("female");
@@ -606,6 +611,140 @@ void MeasurementDoc::SetHeightRange(int min, int max)
 
     SetAttribute(elem, AttrMin, min);
     SetAttribute(elem, AttrMax, max);
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+QMap<int, QString> MeasurementDoc::SizeLabels() const
+{
+    QMap<int, QString> map;
+    const QDomNodeList nodeList = this->elementsByTagName(TagSizeLabels);
+    if (nodeList.isEmpty())
+    {
+        return map;
+    }
+
+    const QDomElement container = nodeList.at(0).toElement();
+    QDomElement label = container.firstChildElement(TagLabel);
+    while (!label.isNull())
+    {
+        const int value = label.attribute(AttrValue).toInt();
+        const QString text = label.attribute(AttrText);
+        if (value > 0 && !text.isEmpty())
+        {
+            map.insert(value, text);
+        }
+        label = label.nextSiblingElement(TagLabel);
+    }
+    return map;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MeasurementDoc::SetSizeLabels(const QMap<int, QString> &labels)
+{
+    if (isReadOnly())
+    {
+        return;
+    }
+
+    // Remove existing size-labels element if any
+    const QDomNodeList nodeList = this->elementsByTagName(TagSizeLabels);
+    if (!nodeList.isEmpty())
+    {
+        documentElement().removeChild(nodeList.at(0));
+    }
+
+    if (!labels.isEmpty())
+    {
+        QDomElement container = createElement(TagSizeLabels);
+        for (auto it = labels.constBegin(); it != labels.constEnd(); ++it)
+        {
+            QDomElement labelElem = createElement(TagLabel);
+            SetAttribute(labelElem, AttrValue, it.key());
+            SetAttribute(labelElem, AttrText, it.value());
+            container.appendChild(labelElem);
+        }
+
+        // Insert before body-measurements
+        const QDomNodeList bmList = elementsByTagName(TagBodyMeasurements);
+        if (!bmList.isEmpty())
+        {
+            documentElement().insertBefore(container, bmList.at(0));
+        }
+        else
+        {
+            documentElement().appendChild(container);
+        }
+    }
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+QMap<int, QString> MeasurementDoc::HeightLabels() const
+{
+    QMap<int, QString> map;
+    const QDomNodeList nodeList = this->elementsByTagName(TagHeightLabels);
+    if (nodeList.isEmpty())
+    {
+        return map;
+    }
+
+    const QDomElement container = nodeList.at(0).toElement();
+    QDomElement label = container.firstChildElement(TagLabel);
+    while (!label.isNull())
+    {
+        const int value = label.attribute(AttrValue).toInt();
+        const QString text = label.attribute(AttrText);
+        if (value > 0 && !text.isEmpty())
+        {
+            map.insert(value, text);
+        }
+        label = label.nextSiblingElement(TagLabel);
+    }
+    return map;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MeasurementDoc::SetHeightLabels(const QMap<int, QString> &labels)
+{
+    if (isReadOnly())
+    {
+        return;
+    }
+
+    // Remove existing height-labels element if any
+    const QDomNodeList nodeList = this->elementsByTagName(TagHeightLabels);
+    if (!nodeList.isEmpty())
+    {
+        documentElement().removeChild(nodeList.at(0));
+    }
+
+    if (!labels.isEmpty())
+    {
+        QDomElement container = createElement(TagHeightLabels);
+        for (auto it = labels.constBegin(); it != labels.constEnd(); ++it)
+        {
+            QDomElement labelElem = createElement(TagLabel);
+            SetAttribute(labelElem, AttrValue, it.key());
+            SetAttribute(labelElem, AttrText, it.value());
+            container.appendChild(labelElem);
+        }
+
+        // Insert before body-measurements
+        const QDomNodeList bmList = elementsByTagName(TagBodyMeasurements);
+        if (!bmList.isEmpty())
+        {
+            documentElement().insertBefore(container, bmList.at(0));
+        }
+        else
+        {
+            documentElement().appendChild(container);
+        }
+    }
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+QString MeasurementDoc::sizeDisplayLabel(int valueInCm, const QMap<int, QString> &labels)
+{
+    return labels.value(valueInCm, QString::number(valueInCm));
 }
 
 //---------------------------------------------------------------------------------------------------------------------
