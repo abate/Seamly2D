@@ -78,8 +78,8 @@
  */
 
 const QString MultiSizeConverter::MeasurementMinVerStr = QStringLiteral("0.3.0");
-const QString MultiSizeConverter::MeasurementMaxVerStr = QStringLiteral("0.4.7");
-const QString MultiSizeConverter::CurrentSchema        = QStringLiteral("://schema/multi_size_measurements/v0.4.7.xsd");
+const QString MultiSizeConverter::MeasurementMaxVerStr = QStringLiteral("0.4.8");
+const QString MultiSizeConverter::CurrentSchema        = QStringLiteral("://schema/multi_size_measurements/v0.4.8.xsd");
 
 //MultiSizeConverter::MeasurementMinVer; // <== DON'T FORGET TO UPDATE TOO!!!!
 //MultiSizeConverter::MeasurementMaxVer; // <== DON'T FORGET TO UPDATE TOO!!!!
@@ -115,6 +115,8 @@ QString MultiSizeConverter::getSchema(int ver) const
         case (0x000406):
             return QStringLiteral("://schema/multi_size_measurements/v0.4.6.xsd");
         case (0x000407):
+            return QStringLiteral("://schema/multi_size_measurements/v0.4.7.xsd");
+        case (0x000408):
             return CurrentSchema;
         default:
             InvalidVersion(ver);
@@ -161,6 +163,10 @@ void MultiSizeConverter::applyPatches()
             ValidateXML(getSchema(0x000407), m_convertedFileName);
             V_FALLTHROUGH
         case (0x000407):
+            convertToVer0_4_8();
+            ValidateXML(getSchema(0x000408), m_convertedFileName);
+            V_FALLTHROUGH
+        case (0x000408):
             break;
         default:
             InvalidVersion(m_ver);
@@ -179,7 +185,7 @@ void MultiSizeConverter::downgradeToCurrentMaxVersion()
 bool MultiSizeConverter::isReadOnly() const
 {
     // Check if attribute read-only was not changed in file format
-    Q_STATIC_ASSERT_X(MultiSizeConverter::MeasurementMaxVer == CONVERTER_VERSION_CHECK(0, 4, 7),
+    Q_STATIC_ASSERT_X(MultiSizeConverter::MeasurementMaxVer == CONVERTER_VERSION_CHECK(0, 4, 8),
                       "Check attribute read-only.");
 
     // Possibly in future attribute read-only will change position etc.
@@ -464,5 +470,18 @@ void MultiSizeConverter::convertToVer0_4_7()
     // v0.4.7 adds optional min/max attributes to <size> and <height>.
     // No data migration needed — new attributes are optional.
     setVersion(QStringLiteral("0.4.7"));
+    Save();
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void MultiSizeConverter::convertToVer0_4_8()
+{
+    // TODO. Delete if minimal supported version is 0.4.8
+    Q_STATIC_ASSERT_X(MultiSizeConverter::MeasurementMinVer < CONVERTER_VERSION_CHECK(0, 4, 8),
+                      "Time to refactor the code.");
+
+    // v0.4.8 adds optional <size-labels> and <height-labels> elements.
+    // No data migration needed — new elements are optional.
+    setVersion(QStringLiteral("0.4.8"));
     Save();
 }
