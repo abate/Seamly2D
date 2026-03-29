@@ -58,6 +58,7 @@
 #include "../vpatterndb/vcontainer.h"
 #include "../vpatterndb/vpiece.h"
 #include "../vpatterndb/floatItemData/vpiecelabeldata.h"
+#include "../vformat/measurements.h"
 
 #include <QDir>
 #include <QMessageBox>
@@ -535,6 +536,8 @@ void EditLabelTemplateDialog::InitPlaceholders()
 
     m_placeholders.insert(pl_size, qMakePair(tr("Size"), curSize));
     m_placeholders.insert(pl_height, qMakePair(tr("Height"), curHeight));
+    m_placeholders.insert(pl_sizeLabel, qMakePair(tr("Size label"), MeasurementDoc::sizeDisplayLabel(static_cast<int>(VContainer::size()), VContainer::sizeLabels())));
+    m_placeholders.insert(pl_heightLabel, qMakePair(tr("Height label"), MeasurementDoc::sizeDisplayLabel(static_cast<int>(VContainer::height()), VContainer::heightLabels())));
 
     // Piece tags
     m_placeholders.insert(pl_pLetter, qMakePair(tr("Piece letter"), QString("")));

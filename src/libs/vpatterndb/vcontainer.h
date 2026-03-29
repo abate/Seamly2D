@@ -327,6 +327,11 @@ public:
     static qreal       height();
     static qreal      *rheight();
 
+    static void        SetSizeLabels(const QMap<int, QString> &labels);
+    static void        SetHeightLabels(const QMap<int, QString> &labels);
+    static const QMap<int, QString> &sizeLabels();
+    static const QMap<int, QString> &heightLabels();
+
     void               removeCustomVariable(const QString& name);
 
     const QHash<quint32, QSharedPointer<VGObject> >         *DataGObjects() const;
@@ -352,6 +357,8 @@ private:
     static quint32 _id;
     static qreal   _size;
     static qreal   _height;
+    static QMap<int, QString> _sizeLabels;
+    static QMap<int, QString> _heightLabels;
     static QSet<QString> uniqueNames;
 
     QSharedDataPointer<VContainerData> d;

@@ -61,6 +61,7 @@
 #include "../vmisc/vabstractapplication.h"
 #include "../vmisc/vmath.h"
 #include "../vpatterndb/vcontainer.h"
+#include "../vformat/measurements.h"
 #include "vtextmanager.h"
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -120,6 +121,8 @@ QMap<QString, QString> PreparePlaceholders(const VAbstractPattern *doc)
 
     placeholders.insert(pl_size, curSize);
     placeholders.insert(pl_height, curHeight);
+    placeholders.insert(pl_sizeLabel, MeasurementDoc::sizeDisplayLabel(static_cast<int>(VContainer::size()), VContainer::sizeLabels()));
+    placeholders.insert(pl_heightLabel, MeasurementDoc::sizeDisplayLabel(static_cast<int>(VContainer::height()), VContainer::heightLabels()));
 
     // Piece tags
     placeholders.insert(pl_pLetter, "");

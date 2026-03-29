@@ -88,6 +88,8 @@ QT_WARNING_POP
 quint32 VContainer::_id = NULL_ID;
 qreal VContainer::_size = 50;
 qreal VContainer::_height = 176;
+QMap<int, QString> VContainer::_sizeLabels = QMap<int, QString>();
+QMap<int, QString> VContainer::_heightLabels = QMap<int, QString>();
 QSet<QString> VContainer::uniqueNames = QSet<QString>();
 
 #ifdef Q_COMPILER_RVALUE_REFS
@@ -1245,6 +1247,30 @@ qreal VContainer::height()
 qreal *VContainer::rheight()
 {
     return &_height;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void VContainer::SetSizeLabels(const QMap<int, QString> &labels)
+{
+    _sizeLabels = labels;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+void VContainer::SetHeightLabels(const QMap<int, QString> &labels)
+{
+    _heightLabels = labels;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+const QMap<int, QString> &VContainer::sizeLabels()
+{
+    return _sizeLabels;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
+const QMap<int, QString> &VContainer::heightLabels()
+{
+    return _heightLabels;
 }
 
 /**
