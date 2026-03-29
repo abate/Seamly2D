@@ -329,6 +329,8 @@ private:
     int                               m_measurementSizeMax;
     int                               m_measurementHeightMin;
     int                               m_measurementHeightMax;
+    QMap<int, QString>                m_sizeLabels;
+    QMap<int, QString>                m_heightLabels;
     VToolOptionsPropertyBrowser      *toolProperties;
     GroupsWidget                     *groupsWidget;
     PiecesWidget                     *piecesWidget;
@@ -418,7 +420,8 @@ private:
     void               initializeAutoSave();
     QString            PatternPieceName(const QString &text);
     QString            CheckPathToMeasurements(const QString &patternPath, const QString &path);
-    QComboBox         *SetGradationList(QLabel *label, const QStringList &list);
+    QComboBox         *SetGradationList(QLabel *label, const QStringList &list,
+                                       const QMap<int, QString> &labels = QMap<int, QString>());
     QString            createDraftBlockName(const QString &text);
     QString            checkPathToMeasurements(const QString &patternPath, const QString &path);
     void               changeDraftBlock(int index, bool zoomBestFit = true);

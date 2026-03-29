@@ -56,6 +56,7 @@
 #ifndef TMAINWINDOW_H
 #define TMAINWINDOW_H
 
+#include <QMap>
 #include <QTableWidget>
 
 #include "../vmisc/def.h"
@@ -180,6 +181,8 @@ private:
     QComboBox          *gradationHeights;
     QComboBox          *gradationSizes;
     QComboBox          *comboBoxUnits;
+    QMap<int, QString>  m_sizeLabels;
+    QMap<int, QString>  m_heightLabels;
 
     std::shared_ptr<VLockGuard<char>> lock;
     QSharedPointer<VTableSearch>      m_search;
@@ -217,7 +220,8 @@ private:
 
     QTableWidgetItem   *AddCell(const QString &text, int row, int column, int aligment, bool ok = true);
 
-    Q_REQUIRED_RESULT QComboBox *SetGradationList(QLabel *label, const QStringList &list);
+    Q_REQUIRED_RESULT QComboBox *SetGradationList(QLabel *label, const QStringList &list,
+                                                  const QMap<int, QString> &labels = QMap<int, QString>());
 
     void                SetDefaultHeight(int value);
     void                SetDefaultSize(int value);

@@ -626,6 +626,10 @@ bool MainWindow::loadMeasurements(const QString &fileName)
             m_measurementSizeMax = measurements->SizeMax();
             m_measurementHeightMin = measurements->HeightMin();
             m_measurementHeightMax = measurements->HeightMax();
+            m_sizeLabels = measurements->SizeLabels();
+            m_heightLabels = measurements->HeightLabels();
+            VContainer::SetSizeLabels(m_sizeLabels);
+            VContainer::SetHeightLabels(m_heightLabels);
         }
 
         initializeStatusToolBar();
@@ -715,6 +719,10 @@ bool MainWindow::updateMeasurements(const QString &fileName, int size, int heigh
         m_measurementSizeMax = measurements->SizeMax();
         m_measurementHeightMin = measurements->HeightMin();
         m_measurementHeightMax = measurements->HeightMax();
+        m_sizeLabels = measurements->SizeLabels();
+        m_heightLabels = measurements->HeightLabels();
+        VContainer::SetSizeLabels(m_sizeLabels);
+        VContainer::SetHeightLabels(m_heightLabels);
 
         VContainer::setSize(size);
         VContainer::setHeight(height);
@@ -2112,15 +2120,15 @@ void MainWindow::LoadMultisize()
 
     if (!filename.isEmpty())
     {
-        QString hText;
-        if (!gradationHeights.isNull())
+        int savedHeight = 0;
+        if (!gradationHeights.isNull() && gradationHeights->currentIndex() != -1)
         {
-            hText = gradationHeights->currentText();
+            savedHeight = gradationHeights->currentData().toInt();
         }
-        QString sText;
-        if (!gradationSizes.isNull())
+        int savedSize = 0;
+        if (!gradationSizes.isNull() && gradationSizes->currentIndex() != -1)
         {
-            sText = gradationSizes->currentText();
+            savedSize = gradationSizes->currentData().toInt();
         }
 
         if(loadMeasurements(filename))
@@ -2146,14 +2154,22 @@ void MainWindow::LoadMultisize()
 
             if (qApp->patternType() == MeasurementsType::Multisize)
             {
-                if (!hText.isEmpty() && not gradationHeights.isNull())
+                if (savedHeight > 0 && not gradationHeights.isNull())
                 {
-                    gradationHeights->setCurrentText(hText);
+                    const int idx = gradationHeights->findData(savedHeight);
+                    if (idx != -1)
+                    {
+                        gradationHeights->setCurrentIndex(idx);
+                    }
                 }
 
-                if (!sText.isEmpty() && not gradationSizes.isNull())
+                if (savedSize > 0 && not gradationSizes.isNull())
                 {
-                    gradationSizes->setCurrentText(sText);
+                    const int idx = gradationSizes->findData(savedSize);
+                    if (idx != -1)
+                    {
+                        gradationSizes->setCurrentIndex(idx);
+                    }
                 }
             }
         }
@@ -2362,7 +2378,7 @@ void MainWindow::initializeStatusToolBar()
             m_measurementSizeMin, m_measurementSizeMax);
 
         gradationHeightsLabel = new QLabel(tr("Height:"), this);
-        gradationHeights = SetGradationList(gradationHeightsLabel, listHeights);
+        gradationHeights = SetGradationList(gradationHeightsLabel, listHeights, m_heightLabels);
 
         // set default height
         SetDefaultHeight();
@@ -2371,7 +2387,7 @@ void MainWindow::initializeStatusToolBar()
                 this, &MainWindow::ChangedHeight);
 
         gradationSizesLabel = new QLabel(tr("Size:"), this);
-        gradationSizes = SetGradationList(gradationSizesLabel, listSizes);
+        gradationSizes = SetGradationList(gradationSizesLabel, listSizes, m_sizeLabels);
 
         // set default size
         SetDefaultSize();
@@ -2393,10 +2409,16 @@ void MainWindow::initializeStatusToolBar()
 }
 
 //---------------------------------------------------------------------------------------------------------------------
-QComboBox *MainWindow::SetGradationList(QLabel *label, const QStringList &list)
+QComboBox *MainWindow::SetGradationList(QLabel *label, const QStringList &list,
+                                        const QMap<int, QString> &labels)
 {
     QComboBox *comboBox = new QComboBox(this);
-    comboBox->addItems(list);
+    for (const QString &s : list)
+    {
+        const int val = s.toInt();
+        const QString display = MeasurementDoc::sizeDisplayLabel(val, labels);
+        comboBox->addItem(display, val);
+    }
     ui->statusBar->addPermanentWidget(label);
     ui->statusBar->addPermanentWidget(comboBox);
 
@@ -4771,18 +4793,22 @@ void MainWindow::setWidgetsEnabled(bool enable)
 //---------------------------------------------------------------------------------------------------------------------
 void MainWindow::UpdateHeightsList(const QStringList &list)
 {
-    QString value;
+    int savedValue = 0;
     if (gradationHeights->currentIndex() != -1)
     {
-        value = gradationHeights->currentText();
+        savedValue = gradationHeights->currentData().toInt();
     }
 
     gradationHeights->blockSignals(true);
     gradationHeights->clear();
-    gradationHeights->addItems(list);
+    for (const QString &s : list)
+    {
+        const int val = s.toInt();
+        gradationHeights->addItem(MeasurementDoc::sizeDisplayLabel(val, m_heightLabels), val);
+    }
     gradationHeights->blockSignals(false);
 
-    int index = gradationHeights->findText(value);
+    int index = gradationHeights->findData(savedValue);
     if (index != -1)
     {
         gradationHeights->setCurrentIndex(index);
@@ -4796,18 +4822,22 @@ void MainWindow::UpdateHeightsList(const QStringList &list)
 //---------------------------------------------------------------------------------------------------------------------
 void MainWindow::UpdateSizesList(const QStringList &list)
 {
-    QString value;
+    int savedValue = 0;
     if (gradationSizes->currentIndex() != -1)
     {
-        value = gradationSizes->currentText();
+        savedValue = gradationSizes->currentData().toInt();
     }
 
     gradationSizes->blockSignals(true);
     gradationSizes->clear();
-    gradationSizes->addItems(list);
+    for (const QString &s : list)
+    {
+        const int val = s.toInt();
+        gradationSizes->addItem(MeasurementDoc::sizeDisplayLabel(val, m_sizeLabels), val);
+    }
     gradationSizes->blockSignals(false);
 
-    int index = gradationSizes->findText(value);
+    int index = gradationSizes->findData(savedValue);
     if (index != -1)
     {
         gradationSizes->setCurrentIndex(index);
@@ -4905,7 +4935,7 @@ void MainWindow::ChangedSize(int index)
 {
     const int size = static_cast<int>(VContainer::size());
     if (updateMeasurements(AbsoluteMPath(qApp->getFilePath(), doc->MPath()),
-                           gradationSizes.data()->itemText(index).toInt(),
+                           gradationSizes.data()->itemData(index).toInt(),
                            static_cast<int>(VContainer::height())))
     {
         doc->LiteParseTree(Document::LiteParse);
@@ -4915,7 +4945,7 @@ void MainWindow::ChangedSize(int index)
     {
         qCWarning(vMainWindow, "%s", qUtf8Printable(tr("Couldn't update measurements.")));
 
-        const qint32 index = gradationSizes->findText(QString().setNum(size));
+        const qint32 index = gradationSizes->findData(size);
         if (index != -1)
         {
             gradationSizes->setCurrentIndex(index);
@@ -4936,7 +4966,7 @@ void MainWindow::ChangedHeight(int index)
 {
     const int height = static_cast<int>(VContainer::height());
     if (updateMeasurements(AbsoluteMPath(qApp->getFilePath(), doc->MPath()), static_cast<int>(VContainer::size()),
-                           gradationHeights.data()->itemText(index).toInt()))
+                           gradationHeights.data()->itemData(index).toInt()))
     {
         doc->LiteParseTree(Document::LiteParse);
         emit pieceScene->DimensionsChanged();
@@ -4945,7 +4975,7 @@ void MainWindow::ChangedHeight(int index)
     {
         qCWarning(vMainWindow, "%s", qUtf8Printable(tr("Couldn't update measurements.")));
 
-        const qint32 index = gradationHeights->findText(QString().setNum(height));
+        const qint32 index = gradationHeights->findData(height);
         if (index != -1)
         {
             gradationHeights->setCurrentIndex(index);
@@ -4960,41 +4990,39 @@ void MainWindow::ChangedHeight(int index)
 //---------------------------------------------------------------------------------------------------------------------
 void MainWindow::SetDefaultHeight()
 {
-    const QString defHeight = QString().setNum(doc->GetDefCustomHeight());
-    int index = gradationHeights->findText(defHeight);
+    int index = gradationHeights->findData(doc->GetDefCustomHeight());
     if (index != -1)
     {
         gradationHeights->setCurrentIndex(index);
     }
     else
     {
-        index = gradationHeights->findText(QString().setNum(VContainer::height()));
+        index = gradationHeights->findData(static_cast<int>(VContainer::height()));
         if (index != -1)
         {
             gradationHeights->setCurrentIndex(index);
         }
     }
-    VContainer::setHeight(gradationHeights->currentText().toInt());
+    VContainer::setHeight(gradationHeights->currentData().toInt());
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 void MainWindow::SetDefaultSize()
 {
-    const QString defSize = QString().setNum(doc->GetDefCustomSize());
-    int index = gradationSizes->findText(defSize);
+    int index = gradationSizes->findData(doc->GetDefCustomSize());
     if (index != -1)
     {
         gradationSizes->setCurrentIndex(index);
     }
     else
     {
-        index = gradationSizes->findText(QString().setNum(VContainer::size()));
+        index = gradationSizes->findData(static_cast<int>(VContainer::size()));
         if (index != -1)
         {
             gradationSizes->setCurrentIndex(index);
         }
     }
-    VContainer::setSize(gradationSizes->currentText().toInt());
+    VContainer::setSize(gradationSizes->currentData().toInt());
 }
 
 //---------------------------------------------------------------------------------------------------------------------
@@ -6839,6 +6867,7 @@ void MainWindow::exportLayoutAs()
     try
     {
         ExportLayoutDialog dialog(scenes.size(), Draw::Layout, FileName(), this);
+        dialog.setSizeLabels(m_sizeLabels);
 
         // Populate size selection if multisize pattern
         if (qApp->patternType() == MeasurementsType::Multisize)
@@ -7694,7 +7723,7 @@ bool MainWindow::setSize(const QString &text)
             if (qApp->patternType() == MeasurementsType::Multisize)
             {
                 const int size = static_cast<int>(UnitConvertor(text.toInt(), Unit::Cm, *pattern->GetPatternUnit()));
-                const qint32 index = gradationSizes->findText(QString().setNum(size));
+                const qint32 index = gradationSizes->findData(size);
                 if (index != -1)
                 {
                     gradationSizes->setCurrentIndex(index);
@@ -7737,7 +7766,7 @@ bool MainWindow::setHeight(const QString &text)
             if (qApp->patternType() == MeasurementsType::Multisize)
             {
                 const int height = static_cast<int>(UnitConvertor(text.toInt(), Unit::Cm, *pattern->GetPatternUnit()));
-                const qint32 index = gradationHeights->findText(QString().setNum(height));
+                const qint32 index = gradationHeights->findData(height);
                 if (index != -1)
                 {
                     gradationHeights->setCurrentIndex(index);

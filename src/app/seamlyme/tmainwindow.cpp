@@ -1723,7 +1723,7 @@ void TMainWindow::ImportFromPattern()
 void TMainWindow::ChangedSize(int index)
 {
 	const int row = ui->tableWidget->currentRow();
-    currentSize = gradationSizes->itemText(index).toInt();
+    currentSize = gradationSizes->itemData(index).toInt();
 	RefreshData();
 	m_search->refreshList(ui->find_LineEdit->text());
 	ui->tableWidget->selectRow(row);
@@ -1733,7 +1733,7 @@ void TMainWindow::ChangedSize(int index)
 void TMainWindow::ChangedHeight(int index)
 {
 	const int row = ui->tableWidget->currentRow();
-    currentHeight = gradationHeights->itemText(index).toInt();
+    currentHeight = gradationHeights->itemData(index).toInt();
 	RefreshData();
 	m_search->refreshList(ui->find_LineEdit->text());
 	ui->tableWidget->selectRow(row);
@@ -2129,6 +2129,7 @@ void TMainWindow::EditSizeGradeBreaks()
 							 meash->GetBase(),
 							 meash->GetSizeBreaks(),
 							 mUnit,
+							 m_sizeLabels,
 							 this);
 
 	if (dialog.exec() == QDialog::Accepted)
@@ -2178,6 +2179,7 @@ void TMainWindow::EditHeightGradeBreaks()
 							 meash->GetBase(),
 							 meash->GetHeightBreaks(),
 							 mUnit,
+							 m_heightLabels,
 							 this);
 
 	if (dialog.exec() == QDialog::Accepted)
@@ -2214,12 +2216,15 @@ void TMainWindow::EditGradationRange()
 								individualMeasurements->HeightMin(),
 								individualMeasurements->HeightMax(),
 								baseSize, baseHeight,
+								m_sizeLabels, m_heightLabels,
 								this);
 
 	if (dialog.exec() == QDialog::Accepted)
 	{
 		individualMeasurements->SetSizeRange(dialog.sizeMin(), dialog.sizeMax());
 		individualMeasurements->SetHeightRange(dialog.heightMin(), dialog.heightMax());
+		individualMeasurements->SetSizeLabels(dialog.sizeLabels());
+		individualMeasurements->SetHeightLabels(dialog.heightLabels());
 		MeasurementsWasSaved(false);
 		RefreshGradationComboBoxes();
 	}
@@ -2453,14 +2458,17 @@ void TMainWindow::InitWindow()
 		const QStringList listHeights = individualMeasurements->ActiveHeights(mUnit);
 		const QStringList listSizes = individualMeasurements->ActiveSizes(mUnit);
 
+		m_heightLabels = individualMeasurements->HeightLabels();
+		m_sizeLabels = individualMeasurements->SizeLabels();
+
 		labelGradationHeights = new QLabel(tr("Height:"));
-		gradationHeights = SetGradationList(labelGradationHeights, listHeights);
+		gradationHeights = SetGradationList(labelGradationHeights, listHeights, m_heightLabels);
 		SetDefaultHeight(static_cast<int>(VContainer::height()));
 		connect(gradationHeights, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
                 this, &TMainWindow::ChangedHeight);
 
 		labelGradationSizes = new QLabel(tr("Size:"));
-		gradationSizes = SetGradationList(labelGradationSizes, listSizes);
+		gradationSizes = SetGradationList(labelGradationSizes, listSizes, m_sizeLabels);
 		SetDefaultSize(static_cast<int>(VContainer::size()));
 		connect(gradationSizes, static_cast<void (QComboBox::*)(int)>(&QComboBox::currentIndexChanged),
                 this, &TMainWindow::ChangedSize);
@@ -2813,12 +2821,18 @@ QTableWidgetItem *TMainWindow::AddCell(const QString &text, int row, int column,
 }
 
 //---------------------------------------------------------------------------------------------------------------------
-QComboBox *TMainWindow::SetGradationList(QLabel *label, const QStringList &list)
+QComboBox *TMainWindow::SetGradationList(QLabel *label, const QStringList &list,
+                                         const QMap<int, QString> &labels)
 {
 	ui->toolBarGradation->addWidget(label);
 
 	QComboBox *comboBox = new QComboBox;
-	comboBox->addItems(list);
+	for (const QString &s : list)
+	{
+		const int val = s.toInt();
+		const QString display = MeasurementDoc::sizeDisplayLabel(val, labels);
+		comboBox->addItem(display, val);
+	}
 	ui->toolBarGradation->addWidget(comboBox);
 
 	return comboBox;
@@ -2827,28 +2841,28 @@ QComboBox *TMainWindow::SetGradationList(QLabel *label, const QStringList &list)
 //---------------------------------------------------------------------------------------------------------------------
 void TMainWindow::SetDefaultHeight(int value)
 {
-	const qint32 index = gradationHeights->findText(QString("%1").arg(value));
+	const qint32 index = gradationHeights->findData(value);
 	if (index != -1)
 	{
 		gradationHeights->setCurrentIndex(index);
 	}
 	else
 	{
-		currentHeight = gradationHeights->currentText().toInt();
+		currentHeight = gradationHeights->currentData().toInt();
 	}
 }
 
 //---------------------------------------------------------------------------------------------------------------------
 void TMainWindow::SetDefaultSize(int value)
 {
-	const qint32 index = gradationSizes->findText(QString("%1").arg(value));
+	const qint32 index = gradationSizes->findData(value);
 	if (index != -1)
 	{
 		gradationSizes->setCurrentIndex(index);
 	}
 	else
 	{
-		currentSize = gradationSizes->currentText().toInt();
+		currentSize = gradationSizes->currentData().toInt();
 	}
 }
 
@@ -2860,17 +2874,26 @@ void TMainWindow::RefreshGradationComboBoxes()
 		return;
 	}
 
+	// Reload labels from file
+	m_sizeLabels = individualMeasurements->SizeLabels();
+	m_heightLabels = individualMeasurements->HeightLabels();
+
 	// Save current selections
-	const int savedSize = gradationSizes->currentText().toInt();
-	const int savedHeight = gradationHeights->currentText().toInt();
+	const int savedSize = gradationSizes->currentData().toInt();
+	const int savedHeight = gradationHeights->currentData().toInt();
 
 	// Rebuild sizes
 	gradationSizes->blockSignals(true);
 	gradationSizes->clear();
-	gradationSizes->addItems(individualMeasurements->ActiveSizes(mUnit));
+	const QStringList sizes = individualMeasurements->ActiveSizes(mUnit);
+	for (const QString &s : sizes)
+	{
+		const int val = s.toInt();
+		gradationSizes->addItem(MeasurementDoc::sizeDisplayLabel(val, m_sizeLabels), val);
+	}
 
 	// Restore or clamp size selection
-	int idx = gradationSizes->findText(QString::number(savedSize));
+	int idx = gradationSizes->findData(savedSize);
 	if (idx != -1)
 	{
 		gradationSizes->setCurrentIndex(idx);
@@ -2880,15 +2903,20 @@ void TMainWindow::RefreshGradationComboBoxes()
 		// Clamp to nearest valid value
 		gradationSizes->setCurrentIndex(gradationSizes->count() - 1);
 	}
-	currentSize = gradationSizes->currentText().toInt();
+	currentSize = gradationSizes->currentData().toInt();
 	gradationSizes->blockSignals(false);
 
 	// Rebuild heights
 	gradationHeights->blockSignals(true);
 	gradationHeights->clear();
-	gradationHeights->addItems(individualMeasurements->ActiveHeights(mUnit));
+	const QStringList heights = individualMeasurements->ActiveHeights(mUnit);
+	for (const QString &s : heights)
+	{
+		const int val = s.toInt();
+		gradationHeights->addItem(MeasurementDoc::sizeDisplayLabel(val, m_heightLabels), val);
+	}
 
-	idx = gradationHeights->findText(QString::number(savedHeight));
+	idx = gradationHeights->findData(savedHeight);
 	if (idx != -1)
 	{
 		gradationHeights->setCurrentIndex(idx);
@@ -2897,7 +2925,7 @@ void TMainWindow::RefreshGradationComboBoxes()
 	{
 		gradationHeights->setCurrentIndex(gradationHeights->count() - 1);
 	}
-	currentHeight = gradationHeights->currentText().toInt();
+	currentHeight = gradationHeights->currentData().toInt();
 	gradationHeights->blockSignals(false);
 
 	// Trigger data refresh with new size/height
