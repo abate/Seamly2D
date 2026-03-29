@@ -199,6 +199,10 @@ MainWindow::MainWindow(QWidget *parent)
     , gradationSizes(nullptr)
     , gradationHeightsLabel(nullptr)
     , gradationSizesLabel(nullptr)
+    , m_measurementSizeMin(static_cast<int>(GSizes::S22))
+    , m_measurementSizeMax(static_cast<int>(GSizes::S72))
+    , m_measurementHeightMin(static_cast<int>(GHeights::H50))
+    , m_measurementHeightMax(static_cast<int>(GHeights::H200))
     , toolProperties(nullptr)
     , groupsWidget(nullptr)
     , piecesWidget(nullptr)
@@ -615,6 +619,15 @@ bool MainWindow::loadMeasurements(const QString &fileName)
     try
     {
         qApp->setPatternType(measurements->Type());
+
+        if (measurements->Type() == MeasurementsType::Multisize)
+        {
+            m_measurementSizeMin = measurements->SizeMin();
+            m_measurementSizeMax = measurements->SizeMax();
+            m_measurementHeightMin = measurements->HeightMin();
+            m_measurementHeightMax = measurements->HeightMax();
+        }
+
         initializeStatusToolBar();
 
         pattern->ClearVariables(VarType::Measurement);
@@ -698,6 +711,11 @@ bool MainWindow::updateMeasurements(const QString &fileName, int size, int heigh
 
     if (measurements->Type() == MeasurementsType::Multisize)
     {
+        m_measurementSizeMin = measurements->SizeMin();
+        m_measurementSizeMax = measurements->SizeMax();
+        m_measurementHeightMin = measurements->HeightMin();
+        m_measurementHeightMax = measurements->HeightMax();
+
         VContainer::setSize(size);
         VContainer::setHeight(height);
 
@@ -2336,8 +2354,12 @@ void MainWindow::initializeStatusToolBar()
 
     if (qApp->patternType() == MeasurementsType::Multisize)
     {
-        const QStringList listHeights = MeasurementVariable::ListHeights(doc->GetGradationHeights(), qApp->patternUnit());
-        const QStringList listSizes = MeasurementVariable::ListSizes(doc->GetGradationSizes(), qApp->patternUnit());
+        const QStringList listHeights = FilterByMeasurementRange(
+            MeasurementVariable::ListHeights(doc->GetGradationHeights(), qApp->patternUnit()),
+            m_measurementHeightMin, m_measurementHeightMax);
+        const QStringList listSizes = FilterByMeasurementRange(
+            MeasurementVariable::ListSizes(doc->GetGradationSizes(), qApp->patternUnit()),
+            m_measurementSizeMin, m_measurementSizeMax);
 
         gradationHeightsLabel = new QLabel(tr("Height:"), this);
         gradationHeights = SetGradationList(gradationHeightsLabel, listHeights);
@@ -4797,6 +4819,21 @@ void MainWindow::UpdateSizesList(const QStringList &list)
 }
 
 //---------------------------------------------------------------------------------------------------------------------
+QStringList MainWindow::FilterByMeasurementRange(const QStringList &list, int min, int max) const
+{
+    QStringList filtered;
+    for (const QString &s : list)
+    {
+        const int val = s.toInt();
+        if (val >= min && val <= max)
+        {
+            filtered.append(s);
+        }
+    }
+    return filtered.isEmpty() ? list : filtered;
+}
+
+//---------------------------------------------------------------------------------------------------------------------
 /**
  * @brief NewPattern create new empty pattern.
  */
@@ -5785,8 +5822,12 @@ void MainWindow::createActions()
         DialogPatternProperties proper(doc, pattern, this);
         connect(&proper, &DialogPatternProperties::UpdateGradation, this, [this]()
         {
-            UpdateHeightsList(MeasurementVariable::ListHeights(doc->GetGradationHeights(), qApp->patternUnit()));
-            UpdateSizesList(MeasurementVariable::ListSizes(doc->GetGradationSizes(), qApp->patternUnit()));
+            UpdateHeightsList(FilterByMeasurementRange(
+                MeasurementVariable::ListHeights(doc->GetGradationHeights(), qApp->patternUnit()),
+                m_measurementHeightMin, m_measurementHeightMax));
+            UpdateSizesList(FilterByMeasurementRange(
+                MeasurementVariable::ListSizes(doc->GetGradationSizes(), qApp->patternUnit()),
+                m_measurementSizeMin, m_measurementSizeMax));
         });
         proper.exec();
     });
@@ -6802,8 +6843,9 @@ void MainWindow::exportLayoutAs()
         // Populate size selection if multisize pattern
         if (qApp->patternType() == MeasurementsType::Multisize)
         {
-            const QStringList sizes = MeasurementVariable::ListSizes(
-                doc->GetGradationSizes(), qApp->patternUnit());
+            const QStringList sizes = FilterByMeasurementRange(
+                MeasurementVariable::ListSizes(doc->GetGradationSizes(), qApp->patternUnit()),
+                m_measurementSizeMin, m_measurementSizeMax);
             dialog.setAvailableSizes(sizes);
         }
 
@@ -7031,8 +7073,9 @@ void MainWindow::exportPiecesAs()
         // Populate size selection if multisize pattern
         if (qApp->patternType() == MeasurementsType::Multisize)
         {
-            const QStringList sizes = MeasurementVariable::ListSizes(
-                doc->GetGradationSizes(), qApp->patternUnit());
+            const QStringList sizes = FilterByMeasurementRange(
+                MeasurementVariable::ListSizes(doc->GetGradationSizes(), qApp->patternUnit()),
+                m_measurementSizeMin, m_measurementSizeMax);
             dialog.setAvailableSizes(sizes);
         }
 

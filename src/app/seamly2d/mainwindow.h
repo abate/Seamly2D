@@ -325,6 +325,10 @@ private:
     QPointer<QComboBox>               gradationSizes;
     QPointer<QLabel>                  gradationHeightsLabel;
     QPointer<QLabel>                  gradationSizesLabel;
+    int                               m_measurementSizeMin;
+    int                               m_measurementSizeMax;
+    int                               m_measurementHeightMin;
+    int                               m_measurementHeightMax;
     VToolOptionsPropertyBrowser      *toolProperties;
     GroupsWidget                     *groupsWidget;
     PiecesWidget                     *piecesWidget;
@@ -422,6 +426,7 @@ private:
     void               zoomFirstShow();
     void               UpdateHeightsList(const QStringList &list);
     void               UpdateSizesList(const QStringList &list);
+    QStringList        FilterByMeasurementRange(const QStringList &list, int min, int max) const;
 
     void               initializeDocksContain();
     bool               startNewSeamly2D(const QString &fileName = QString())const;
